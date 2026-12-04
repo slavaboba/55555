@@ -61,27 +61,27 @@ std::string RouteFinder::GetSchedule(const std::string& from, const std::string&
 
 void RouteFinder::FindRoutes(const std::string& from, const std::string& to, const std::string& date) {
     try {
-        // 1. Прямой рейс
+        // 1. Direct routes
         std::string directJson = GetSchedule(from, to, date);
         json j = json::parse(directJson);
         
         if (j.contains("segments") && !j["segments"].empty()) {
-            std::cout << "\nНайдены прямые рейсы (первые 3):\n";
+            std::cout << "\nFound direct routes (first 3):\n";
             int count = 0;
             for (const auto& seg : j["segments"]) {
                 if (count >= 3) break;
                 
                 std::cout << " - " << seg["from"]["title"] << " -> " << seg["to"]["title"] << "\n";
-                std::cout << "   Рейс: " << seg["thread"]["title"] << "\n";
-                std::cout << "   Отправление: " << seg["departure"] << " | Прибытие: " << seg["arrival"] << "\n\n";
+                std::cout << "   Route: " << seg["thread"]["title"] << "\n";
+                std::cout << "   Departure: " << seg["departure"] << " | Arrival: " << seg["arrival"] << "\n\n";
                 count++;
             }
         } else {
-            std::cout << "\nПрямых рейсов не найдено.\n";
+            std::cout << "\nNo direct routes found.\n";
         }
 
-        // 2. Пересадки
-        std::vector<std::string> hubs = {"c213", "c2"}; // Москва, СПб
+        // 2. Transfers
+        std::vector<std::string> hubs = {"c213", "c2"}; // Moscow, St. Petersburg
         
         for (const auto& hub : hubs) {
             if (hub == from || hub == to) continue;
@@ -98,21 +98,21 @@ void RouteFinder::FindRoutes(const std::string& from, const std::string& to, con
                     auto seg1 = j1["segments"][0];
                     auto seg2 = j2["segments"][0];
 
-                    std::cout << "=== МАРШРУТ С ПЕРЕСАДКОЙ ===\n";
+                    std::cout << "=== TRANSFER ROUTE FOUND ===\n";
                     std::cout << "1. " << seg1["from"]["title"] << " -> " << seg1["to"]["title"] << "\n";
-                    std::cout << "   Рейс: " << seg1["thread"]["title"] << "\n";
-                    std::cout << "   Отправление: " << seg1["departure"] << " | Прибытие: " << seg1["arrival"] << "\n";
+                    std::cout << "   Route: " << seg1["thread"]["title"] << "\n";
+                    std::cout << "   Departure: " << seg1["departure"] << " | Arrival: " << seg1["arrival"] << "\n";
                     
                     std::cout << "2. " << seg2["from"]["title"] << " -> " << seg2["to"]["title"] << "\n";
-                    std::cout << "   Рейс: " << seg2["thread"]["title"] << "\n";
-                    std::cout << "   Отправление: " << seg2["departure"] << " | Прибытие: " << seg2["arrival"] << "\n";
-                    std::cout << "===========================\n\n";
+                    std::cout << "   Route: " << seg2["thread"]["title"] << "\n";
+                    std::cout << "   Departure: " << seg2["departure"] << " | Arrival: " << seg2["arrival"] << "\n";
+                    std::cout << "============================\n\n";
                 }
             } catch (const std::exception& e) {
                 continue; 
             }
         }
     } catch (const std::exception& e) {
-        std::cerr << "Ошибка при поиске маршрута: " << e.what() << "\n";
+        std::cerr << "Error searching routes: " << e.what() << "\n";
     }
 }

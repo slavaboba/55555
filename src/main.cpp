@@ -5,7 +5,7 @@
 #include <windows.h>
 #endif
 #include "route_finder.h"
-#include "city_codes.h" // <-- Подключаем сгенерированный файл
+#include "city_codes.h"
 
 int main() {
 #ifdef _WIN32
@@ -15,7 +15,7 @@ int main() {
 
     const char* envKey = std::getenv("YANDEX_API_KEY");
     if (!envKey) {
-        std::cerr << "Ошибка: Установите переменную окружения YANDEX_API_KEY\n";
+        std::cerr << "Error: Set YANDEX_API_KEY environment variable.\n";
         return 1;
     }
 
@@ -23,26 +23,29 @@ int main() {
     RouteFinder finder(&client, envKey);
 
     std::string from, to, date;
-    std::cout << "=== Поиск маршрутов (Яндекс.Расписания) ===\n";
-    std::cout << "Введите название города (например, Москва) или код (c213)\n";
+    std::cout << "=== Yandex Routes Finder ===\n";
+    std::cout << "Type 'exit' to quit.\n";
 
     while (true) {
-        std::cout << "\nОткуда: "; std::getline(std::cin, from);
+        std::cout << "\nFrom: ";
+        std::getline(std::cin, from);
         if (from == "exit") break;
         
-        std::cout << "Куда: "; std::getline(std::cin, to);
-        std::cout << "Дата (YYYY-MM-DD): "; std::getline(std::cin, date);
+        std::cout << "To: ";
+        std::getline(std::cin, to);
+        
+        std::cout << "Date (YYYY-MM-DD): ";
+        std::getline(std::cin, date);
 
-        // Переводим названия в коды
+        // Translate city names to Yandex codes
         std::string fromCode = ResolveCityCode(from);
         std::string toCode = ResolveCityCode(to);
 
-        // Простая проверка (если код начинается с 'c', значит город найден или это ручной ввод кода)
-        if (fromCode[0] != 'c') {
-            std::cout << "Предупреждение: город '" << from << "' не найден. Попробуйте написать иначе (например, 'Санкт-Петербург').\n";
+        if (!fromCode.empty() && fromCode[0] != 'c') {
+            std::cout << "Warning: City '" << from << "' not found in dictionary.\n";
         }
-        if (toCode[0] != 'c') {
-            std::cout << "Предупреждение: город '" << to << "' не найден.\n";
+        if (!toCode.empty() && toCode[0] != 'c') {
+            std::cout << "Warning: City '" << to << "' not found in dictionary.\n";
         }
 
         finder.FindRoutes(fromCode, toCode, date);
