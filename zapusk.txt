@@ -1,0 +1,8 @@
+rmdir /s /q build
+mkdir build
+cd build
+cmake .. -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-mingw-static -DVCPKG_HOST_TRIPLET=x64-mingw-static
+cmake --build .
+chcp 65001
+set YANDEX_API_KEY=ffd2eafa-1205-419a-8cf1-3df3aa0cc273
+.\route_finder.exe
