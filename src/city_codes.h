@@ -4,9 +4,6 @@
 #include <algorithm>
 #include <vector> 
 
-
-
-// Выносим создание карты в отдельную функцию, чтобы компилятор не падал
 inline std::map<std::string, std::string> GetCityMap() {
     return {
         // --- САМЫЕ КРУПНЫЕ ХАБЫ ---
@@ -202,7 +199,6 @@ inline std::string ResolveCityCode(const std::string& input) {
     return input;
 }
 
-// НОВАЯ ФУНКЦИЯ для получения всех кодов городов
 inline std::vector<std::string> GetAllCityCodes() {
     std::vector<std::string> codes;
     static const std::map<std::string, std::string> cityMap = GetCityMap();

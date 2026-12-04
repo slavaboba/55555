@@ -28,12 +28,9 @@ class RouteFinder {
     LruCache cache;
     std::string apiKey;
     
-    // Хелпер для получения данных (из кэша или сети)
     std::string GetSchedule(const std::string& from, const std::string& to, const std::string& date);
     
 public:
     RouteFinder(IHttpClient* httpClient, const std::string& key, size_t cacheSize = 100);
-    
-    // Поиск маршрутов с одной пересадкой
     void FindRoutes(const std::string& from, const std::string& to, const std::string& date);
 };
