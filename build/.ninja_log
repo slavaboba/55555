@@ -1,0 +1,12 @@
+# ninja log v7
+32	14011	8181079933803826	CMakeFiles/route_finder.dir/src/http_client.cpp.obj	eb4db0089683ebc2
+8	14904	8181079933535786	CMakeFiles/route_finder.dir/src/main.cpp.obj	f0136fe7c4082ace
+53	18797	8181079934024977	CMakeFiles/unit_tests.dir/tests/test_route_finder.cpp.obj	3e1927d0f5a68ce2
+39	12064	8181081079079331	CMakeFiles/route_finder.dir/src/main.cpp.obj	f0136fe7c4082ace
+64	16475	8181081079365325	CMakeFiles/unit_tests.dir/tests/test_route_finder.cpp.obj	3e1927d0f5a68ce2
+81	20572	8181081079467327	CMakeFiles/unit_tests.dir/src/route_finder.cpp.obj	7f84d7ca1ffb193b
+51	20621	8181081079236424	CMakeFiles/route_finder.dir/src/route_finder.cpp.obj	da88e250a117cfb6
+20625	25522	8181081284970836	route_finder.exe	79989b0f1e4bd274
+20584	27136	8181081349747840	unit_tests.exe	918fb7be58de5931
+20584	27136	8181081349747840	unit_tests_e3b0c442_tests.cmake	918fb7be58de5931
+20584	27136	8181081349747840	C:/Users/Slava/Desktop/ITMO/55555/build/unit_tests_e3b0c442_tests.cmake	918fb7be58de5931

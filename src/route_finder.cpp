@@ -1,4 +1,5 @@
 #include "route_finder.h"
+#include "city_codes.h" 
 #include <iostream>
 #include <nlohmann/json.hpp>
 
@@ -56,7 +57,8 @@ std::string RouteFinder::GetSchedule(const std::string& from, const std::string&
 void RouteFinder::FindRoutes(const std::string& from, const std::string& to, const std::string& date) {
     bool foundAny = false;
     
-    std::vector<std::string> allHubs = GetAllCityCodes();
+    // ИСПОЛЬЗУЕМ ТОЛЬКО ХАБЫ ДЛЯ ЭКОНОМИИ ЛИМИТОВ!
+    std::vector<std::string> allHubs = GetHubCodes();
 
     try {
         std::cout << "\nSearching for direct routes...\n";
@@ -77,18 +79,12 @@ void RouteFinder::FindRoutes(const std::string& from, const std::string& to, con
             std::cout << "No direct routes found.\n";
         }
 
-        std::cout << "\nSearching for routes with 1 transfer (this may take a while)...\n";
+        std::cout << "\nSearching for routes with 1 transfer...\n";
         int requestCount = 0;
-        const int MAX_REQUESTS_FOR_TRANSFERS = 40; 
 
         for (const auto& hub : allHubs) {
             if (hub == from || hub == to) continue; 
             
-            if (requestCount >= MAX_REQUESTS_FOR_TRANSFERS) {
-                std::cout << "Stopped transfer search to save API limits.\n";
-                break;
-            }
-
             try {
                 std::string leg1 = GetSchedule(from, hub, date);
                 json j1 = json::parse(leg1);

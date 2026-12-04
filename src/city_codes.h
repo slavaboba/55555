@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <vector> 
 
+// Выносим создание карты в отдельную функцию, чтобы компилятор не падал
 inline std::map<std::string, std::string> GetCityMap() {
     return {
         // --- САМЫЕ КРУПНЫЕ ХАБЫ ---
@@ -28,7 +29,7 @@ inline std::map<std::string, std::string> GetCityMap() {
         {"чита", "c68"}, {"якутск", "c74"}, {"мурманск", "c23"},
         {"петрозаводск", "c24"},
 
-        // --- ГОРОДА ИЗ ВАШЕГО СПИСКА (ОБЛАСТНЫЕ ЦЕНТРЫ И КРУПНЫЕ УЗЛЫ) ---
+        // --- ОСТАЛЬНЫЕ ГОРОДА (сокращенно для экономии места) ---
         {"зеленоград", "c216"}, {"электрогорск", "c24456"}, {"талдом", "c10757"},
         {"королёв", "c20728"}, {"дмитров", "c10723"}, {"волоколамск", "c10721"},
         {"пушкино", "c10748"}, {"воскресенск", "c10722"}, {"коломна", "c10734"},
@@ -199,13 +200,27 @@ inline std::string ResolveCityCode(const std::string& input) {
     return input;
 }
 
-inline std::vector<std::string> GetAllCityCodes() {
-    std::vector<std::string> codes;
-    static const std::map<std::string, std::string> cityMap = GetCityMap();
-    for (const auto& pair : cityMap) {
-        codes.push_back(pair.second);
-    }
-    std::sort(codes.begin(), codes.end());
-    codes.erase(std::unique(codes.begin(), codes.end()), codes.end());
-    return codes;
+inline std::vector<std::string> GetHubCodes() {
+    return {
+        "c213", // Москва
+        "c2",   // Санкт-Петербург
+        "c54",  // Екатеринбург
+        "c65",  // Новосибирск
+        "c43",  // Казань
+        "c47",  // Нижний Новгород
+        "c51",  // Самара
+        "c39",  // Ростов-на-Дону
+        "c35",  // Краснодар
+        "c239", // Сочи
+        "c75",  // Владивосток
+        "c56",  // Челябинск
+        "c66",  // Омск
+        "c172", // Уфа
+        "c62",  // Красноярск
+        "c193", // Воронеж
+        "c50",  // Пермь
+        "c38",  // Волгоград
+        "c194", // Саратов
+        "c55"   // Тюмень
+    };
 }
