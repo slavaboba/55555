@@ -37,22 +37,16 @@ std::string RouteFinder::GetSchedule(const std::string& from, const std::string&
     std::string cacheKey = from + "_" + to + "_" + date;
     auto cached = cache.Get(cacheKey);
     if (cached) {
-        std::cout << "[CACHE HIT] " << from << " -> " << to << "\n";
-        return *cached;
+        return *cached; 
     }
 
-    std::cout << "[API REQ] " << from << " -> " << to << "\n";
     cpr::Response r = client->Get("https://api.rasp.yandex-net.ru/v3.0/search/", {
-        {"apikey", apiKey},
-        {"from", from},
-        {"to", to},
-        {"date", date},
-        {"format", "json"},
-        {"lang", "ru_RU"}
+        {"apikey", apiKey}, {"from", from}, {"to", to}, {"date", date},
+        {"format", "json"}, {"lang", "ru_RU"}
     });
 
     if (r.status_code != 200) {
-        throw std::runtime_error("HTTP Error: " + std::to_string(r.status_code) + " | " + r.error.message);
+        throw std::runtime_error("HTTP Error: " + std::to_string(r.status_code));
     }
 
     cache.Put(cacheKey, r.text, 12); 
@@ -61,72 +55,88 @@ std::string RouteFinder::GetSchedule(const std::string& from, const std::string&
 
 void RouteFinder::FindRoutes(const std::string& from, const std::string& to, const std::string& date) {
     bool foundAny = false;
+    
+    // Получаем список всех доступных кодов городов из словаря
+    std::vector<std::string> allHubs = GetAllCityCodes();
+
     try {
         // 1. Прямые рейсы
+        std::cout << "\nSearching for direct routes...\n";
         std::string directJson = GetSchedule(from, to, date);
         json j = json::parse(directJson);
         
         if (j.contains("segments") && !j["segments"].empty()) {
-            std::cout << "\nFound direct routes (first 3):\n";
+            std::cout << "Found direct routes (first 3):\n";
             int count = 0;
             for (const auto& seg : j["segments"]) {
                 if (count >= 3) break;
-                
                 std::cout << " - " << seg["from"]["title"] << " -> " << seg["to"]["title"] << "\n";
-                std::cout << "   Route: " << seg["thread"]["title"] << "\n";
                 std::cout << "   Departure: " << seg["departure"] << " | Arrival: " << seg["arrival"] << "\n\n";
                 count++;
                 foundAny = true;
             }
         } else {
-            std::cout << "\nNo direct routes found.\n";
+            std::cout << "No direct routes found.\n";
         }
 
-        // 2. Пересадки через Москву (c213) и СПб (c2)
-        std::vector<std::string> hubs = {"c213", "c2"}; 
-        
-        for (const auto& hub : hubs) {
-            if (hub == from || hub == to) continue;
+        // 2. Пересадки через ВСЕ города из словаря
+        std::cout << "\nSearching for routes with 1 transfer (this may take a while)...\n";
+        int requestCount = 0;
+        const int MAX_REQUESTS_FOR_TRANSFERS = 40; // Защита от блокировки API
+
+        for (const auto& hub : allHubs) {
+            if (hub == from || hub == to) continue; 
             
+            if (requestCount >= MAX_REQUESTS_FOR_TRANSFERS) {
+                std::cout << "Stopped transfer search to save API limits.\n";
+                break;
+            }
+
             try {
+                // Запрос 1: Откуда -> Хаб (на указанную дату старта)
                 std::string leg1 = GetSchedule(from, hub, date);
-                std::string leg2 = GetSchedule(hub, to, date);
                 json j1 = json::parse(leg1);
-                json j2 = json::parse(leg2);
+                if (!j1.contains("segments") || j1["segments"].empty()) continue; 
+
+                auto seg1 = j1["segments"][0];
+                std::string arr1 = seg1["arrival"];
                 
-                if (j1.contains("segments") && !j1["segments"].empty() &&
-                    j2.contains("segments") && !j2["segments"].empty()) {
+                // Вытаскиваем ДАТУ ПРИБЫТИЯ в хаб (первые 10 символов "YYYY-MM-DD")
+                std::string arrivalDate = arr1.substr(0, 10);
+
+                // Запрос 2: Хаб -> Куда (на дату прибытия!)
+                std::string leg2 = GetSchedule(hub, to, arrivalDate);
+                json j2 = json::parse(leg2);
+                if (!j2.contains("segments") || j2["segments"].empty()) continue; 
+
+                requestCount += 2;
+
+                auto seg2 = j2["segments"][0];
+                std::string dep2 = seg2["departure"];
+
+                // Проверяем, что второй рейс уходит ПОСЛЕ прибытия
+                if (dep2 > arr1) {
+                    std::cout << "\n=== TRANSFER ROUTE FOUND (via " << hub << ") ===\n";
+                    std::cout << "1. " << seg1["from"]["title"] << " -> " << seg1["to"]["title"] << "\n";
+                    std::cout << "   Route: " << seg1["thread"]["title"] << "\n";
+                    std::cout << "   Departure: " << seg1["departure"] << " | Arrival: " << arr1 << "\n";
                     
-                    auto seg1 = j1["segments"][0];
-                    auto seg2 = j2["segments"][0];
-
-                    std::string arr1 = seg1["arrival"];
-                    std::string dep2 = seg2["departure"];
-
-                    // ПРОВЕРКА ВРЕМЕНИ: второй рейс должен быть позже первого
-                    if (dep2 > arr1) {
-                        std::cout << "=== TRANSFER ROUTE FOUND ===\n";
-                        std::cout << "1. " << seg1["from"]["title"] << " -> " << seg1["to"]["title"] << "\n";
-                        std::cout << "   Route: " << seg1["thread"]["title"] << "\n";
-                        std::cout << "   Departure: " << seg1["departure"] << " | Arrival: " << arr1 << "\n";
-                        
-                        std::cout << "2. " << seg2["from"]["title"] << " -> " << seg2["to"]["title"] << "\n";
-                        std::cout << "   Route: " << seg2["thread"]["title"] << "\n";
-                        std::cout << "   Departure: " << dep2 << " | Arrival: " << seg2["arrival"] << "\n";
-                        std::cout << "============================\n\n";
-                        foundAny = true;
-                    }
+                    std::cout << "2. " << seg2["from"]["title"] << " -> " << seg2["to"]["title"] << "\n";
+                    std::cout << "   Route: " << seg2["thread"]["title"] << "\n";
+                    std::cout << "   Departure: " << dep2 << " | Arrival: " << seg2["arrival"] << "\n";
+                    std::cout << "======================================\n";
+                    foundAny = true;
                 }
             } catch (const std::exception& e) {
-                continue; // Игнорируем ошибки на промежуточных узлах
+                continue; 
             }
         }
         
         if (!foundAny) {
-            std::cout << "\nSorry, no routes found for this date.\n";
+            std::cout << "\nSorry, no routes found.\n";
         }
 
     } catch (const std::exception& e) {
-        std::cerr << "Error searching routes: " << e.what() << "\n";
+        std::cerr << "Error: " << e.what() << "\n";
     }
 }

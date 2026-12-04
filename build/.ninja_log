@@ -14,3 +14,15 @@
 14518	21043	8181025476080605	unit_tests.exe	918fb7be58de5931
 14518	21043	8181025476080605	unit_tests_e3b0c442_tests.cmake	918fb7be58de5931
 14518	21043	8181025476080605	C:/Users/Slava/Desktop/ITMO/55555/build/unit_tests_e3b0c442_tests.cmake	918fb7be58de5931
+42	11224	8181044433236193	CMakeFiles/route_finder.dir/src/http_client.cpp.obj	eb4db0089683ebc2
+17	11442	8181044432924142	CMakeFiles/route_finder.dir/src/main.cpp.obj	f0136fe7c4082ace
+62	19172	8181044433396159	CMakeFiles/unit_tests.dir/src/route_finder.cpp.obj	7f84d7ca1ffb193b
+29	19269	8181044433103096	CMakeFiles/route_finder.dir/src/route_finder.cpp.obj	da88e250a117cfb6
+19272	24023	8181044625523633	route_finder.exe	79989b0f1e4bd274
+19173	25709	8181044689717774	unit_tests.exe	918fb7be58de5931
+19173	25709	8181044689717774	unit_tests_e3b0c442_tests.cmake	918fb7be58de5931
+19173	25709	8181044689717774	C:/Users/Slava/Desktop/ITMO/55555/build/unit_tests_e3b0c442_tests.cmake	918fb7be58de5931
+71	6079	8181049414758848	CMakeFiles/route_finder.dir/src/main.cpp.obj	f0136fe7c4082ace
+6080	10129	8181049474839677	route_finder.exe	79989b0f1e4bd274
+17	6488	8181063699555267	CMakeFiles/route_finder.dir/src/main.cpp.obj	f0136fe7c4082ace
+6489	10445	8181063764318216	route_finder.exe	79989b0f1e4bd274

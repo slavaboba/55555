@@ -21,12 +21,11 @@ int main(int argc, char* argv[]) {
     }
 
     std::string date;
-    // Требование: дата передается аргументом командной строки
     if (argc > 1) {
         date = argv[1];
         std::cout << "Using date from command line: " << date << "\n";
     } else {
-        std::cout << "Enter date (YYYY-MM-DD): ";
+        std::cout << "Enter initial date (YYYY-MM-DD): ";
         std::getline(std::cin, date);
     }
 
@@ -35,12 +34,21 @@ int main(int argc, char* argv[]) {
 
     std::string from, to;
     std::cout << "=== Yandex Routes Finder ===\n";
-    std::cout << "Type 'exit' to quit.\n";
+    std::cout << "Type 'exit' to quit, or 'date' to change the date.\n";
+    std::cout << "Current date: " << date << "\n";
 
     while (true) {
         std::cout << "\nFrom: ";
         std::getline(std::cin, from);
+        
         if (from == "exit") break;
+        
+        if (from == "date") {
+            std::cout << "Enter new date (YYYY-MM-DD): ";
+            std::getline(std::cin, date);
+            std::cout << "Date changed to: " << date << "\n";
+            continue;
+        }
         
         std::cout << "To: ";
         std::getline(std::cin, to);
@@ -48,7 +56,6 @@ int main(int argc, char* argv[]) {
         std::string fromCode = ResolveCityCode(from);
         std::string toCode = ResolveCityCode(to);
 
-        // Проверка, что города найдены (коды начинаются с 'c' или 's')
         if (fromCode.empty() || (fromCode[0] != 'c' && fromCode[0] != 's')) {
             std::cout << "Error: City '" << from << "' not found. Please check spelling.\n";
             continue;
