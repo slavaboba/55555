@@ -5,6 +5,6 @@ cpr::Response RealHttpClient::Get(const std::string& url, const cpr::Parameters&
     return cpr::Get(
         cpr::Url{url},
         params,
-        cpr::Timeout{10000}
+        cpr::Timeout{10000} // 10 секунд
     );
 }

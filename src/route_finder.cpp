@@ -1,9 +1,78 @@
 #include "route_finder.h"
-#include "city_codes.h" 
+#include "city_codes.h"
 #include <iostream>
+#include <fstream>
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
+
+// --- РЕАЛИЗАЦИЯ LRU КЭША ---
+
+void LruCache::LoadFromFile() {
+    if (!std::filesystem::exists(filename)) {
+        return; 
+    }
+
+    // Проверка возраста файла (24 часа)
+    auto now_fs = std::filesystem::file_time_type::clock::now();
+    auto file_time = std::filesystem::last_write_time(filename);
+    auto age = std::chrono::duration_cast<std::chrono::hours>(now_fs - file_time).count();
+
+    if (age >= 24) {
+        std::cout << "[CACHE] File is older than 24 hours. Clearing cache...\n";
+        std::filesystem::remove(filename);
+        return;
+    }
+
+    std::ifstream file(filename);
+    if (!file.is_open()) return; 
+
+    try {
+        json j;
+        file >> j;
+        
+        auto now = std::chrono::steady_clock::now();
+        
+        for (auto it = j.rbegin(); it != j.rend(); ++it) {
+            std::string key = it.key();
+            std::string data = (*it)["data"];
+            long long ttl_seconds = (*it)["ttl"];
+            
+            auto expiry = now + std::chrono::seconds(ttl_seconds);
+            
+            if (ttl_seconds > 0) {
+                lruList.push_front(key);
+                map[key] = { {data, expiry}, lruList.begin() };
+            }
+        }
+        std::cout << "[CACHE] Loaded " << map.size() << " entries from " << filename << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[CACHE] Failed to load cache: " << e.what() << "\n";
+    }
+}
+
+void LruCache::SaveToFile() {
+    std::ofstream file(filename);
+    if (!file.is_open()) return;
+
+    json j = json::object();
+    auto now = std::chrono::steady_clock::now();
+
+    for (const auto& pair : map) {
+        const std::string& key = pair.first;
+        const auto& entry = pair.second.first;
+        
+        auto diff = std::chrono::duration_cast<std::chrono::seconds>(entry.expiry - now).count();
+        if (diff > 0) { 
+            j[key] = {
+                {"data", entry.data},
+                {"ttl", diff}
+            };
+        }
+    }
+
+    file << j.dump(4); 
+}
 
 std::optional<std::string> LruCache::Get(const std::string& key) {
     auto it = map.find(key);
@@ -29,21 +98,30 @@ void LruCache::Put(const std::string& key, const std::string& data, int ttlHours
     auto expiry = std::chrono::steady_clock::now() + std::chrono::hours(ttlHours);
     lruList.push_front(key);
     map[key] = { {data, expiry}, lruList.begin() };
+    
+    SaveToFile();
 }
 
+// --- ЛОГИКА ПОИСКА ---
+
 RouteFinder::RouteFinder(IHttpClient* httpClient, const std::string& key, size_t cacheSize) 
-    : client(httpClient), cache(cacheSize), apiKey(key) {}
+    : client(httpClient), cache(cacheSize), apiKey(key) {
+    cache.LoadFromFile();
+}
 
 std::string RouteFinder::GetSchedule(const std::string& from, const std::string& to, const std::string& date) {
     std::string cacheKey = from + "_" + to + "_" + date;
     auto cached = cache.Get(cacheKey);
     if (cached) {
+        std::cout << "[CACHE HIT] " << from << " -> " << to << "\n";
         return *cached; 
     }
 
+    std::cout << "[API REQ] " << from << " -> " << to << "\n";
     cpr::Response r = client->Get("https://api.rasp.yandex-net.ru/v3.0/search/", {
         {"apikey", apiKey}, {"from", from}, {"to", to}, {"date", date},
-        {"format", "json"}, {"lang", "ru_RU"}
+        {"format", "json"}, {"lang", "ru_RU"},
+        {"transfers", "true"} 
     });
 
     if (r.status_code != 200) {
@@ -55,97 +133,31 @@ std::string RouteFinder::GetSchedule(const std::string& from, const std::string&
 }
 
 void RouteFinder::FindRoutes(const std::string& from, const std::string& to, const std::string& date) {
-    bool foundAny = false;
-    
-    std::vector<std::string> allHubs = GetHubCodes();
-
     try {
-        std::cout << "\nSearching for direct routes...\n";
-        std::string directJson = GetSchedule(from, to, date);
-        json j = json::parse(directJson);
+        std::string jsonResponse = GetSchedule(from, to, date);
+        json j = json::parse(jsonResponse);
         
-        if (j.contains("segments") && !j["segments"].empty()) {
-            std::cout << "Found direct routes (first 3):\n";
-            int count = 0;
-            for (const auto& seg : j["segments"]) {
-                if (count >= 3) break;
-                std::cout << " - " << seg["from"]["title"] << " -> " << seg["to"]["title"] << "\n";
-                std::cout << "   Departure: " << seg["departure"] << " | Arrival: " << seg["arrival"] << "\n\n";
-                count++;
-                foundAny = true;
+        if (!j.contains("segments") || j["segments"].empty()) {
+            std::cout << "\nNo routes found (including transfers).\n";
+            return;
+        }
+
+        std::cout << "\nFound routes:\n";
+        int count = 0;
+        for (const auto& seg : j["segments"]) {
+            if (count >= 5) break;
+
+            bool hasTransfer = seg.value("has_transfers", false);
+            std::cout << " - " << seg["from"]["title"] << " -> " << seg["to"]["title"] << "\n";
+            std::cout << "   Route: " << seg["thread"]["title"] << "\n";
+            std::cout << "   Departure: " << seg["departure"] << " | Arrival: " << seg["arrival"] << "\n";
+            if (hasTransfer) {
+                std::cout << "   *** THIS ROUTE HAS A TRANSFER ***\n";
             }
-        } 
-        else {
-            std::cout << "No direct routes found.\n";
+            std::cout << "\n";
+            count++;
         }
-
-        std::cout << "\nSearching for routes with 1 transfer...\n";
-
-        for (const auto& hub : allHubs) {
-            if (hub == from || hub == to) continue; 
-            
-            std::cout << "[Checking transfer via hub: " << hub << "]...\n"; 
-
-            try {
-                // 1. Откуда -> Хаб
-                std::string leg1 = GetSchedule(from, hub, date);
-                json j1 = json::parse(leg1);
-                
-                if (!j1.contains("segments") || j1["segments"].empty()) {
-                    continue; 
-                }
-
-                // Берем первый рейс до хаба (можно тоже перебирать, но обычно первый самый быстрый)
-                auto seg1 = j1["segments"][0];
-                std::string arr1 = seg1["arrival"];
-                std::string arrivalDate = arr1.substr(0, 10);
-
-                // 2. Хаб -> Куда (на дату прибытия)
-                std::string leg2 = GetSchedule(hub, to, arrivalDate);
-                json j2 = json::parse(leg2);
-                
-                if (!j2.contains("segments") || j2["segments"].empty()) {
-                    continue; 
-                }
-
-                // ПЕРЕБИРАЕМ ВСЕ РЕЙСЫ ИЗ ХАБА И ИЩЕМ ТОТ, ЧТО УХОДИТ ПОСЛЕ ПРИБЫТИЯ
-                bool foundTransferForThisHub = false;
-                for (const auto& seg2 : j2["segments"]) {
-                    std::string dep2 = seg2["departure"];
-
-                    // Если рейс уходит после того, как мы приехали
-                    if (dep2 > arr1) {
-                        std::cout << "\n=== TRANSFER ROUTE FOUND (via " << hub << ") ===\n";
-                        std::cout << "1. " << seg1["from"]["title"] << " -> " << seg1["to"]["title"] << "\n";
-                        std::cout << "   Route: " << seg1["thread"]["title"] << "\n";
-                        std::cout << "   Departure: " << seg1["departure"] << " | Arrival: " << arr1 << "\n";
-                        
-                        std::cout << "2. " << seg2["from"]["title"] << " -> " << seg2["to"]["title"] << "\n";
-                        std::cout << "   Route: " << seg2["thread"]["title"] << "\n";
-                        std::cout << "   Departure: " << dep2 << " | Arrival: " << seg2["arrival"] << "\n";
-                        std::cout << "======================================\n\n";
-                        
-                        foundAny = true;
-                        foundTransferForThisHub = true;
-                        break; // Нашли подходящий рейс из этого хаба, переходим к следующему хабу
-                    }
-                }
-
-                if (!foundTransferForThisHub) {
-                    std::cout << "  (No suitable connecting flight from " << hub << " after arrival)\n";
-                }
-
-            } catch (const std::exception& e) {
-                continue; 
-            }
-        }
-        
-        if (!foundAny) {
-            std::cout << "\nSorry, no routes found.\n";
-        }
-
-    } 
-    catch (const std::exception& e) {
+    } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";
     }
 }

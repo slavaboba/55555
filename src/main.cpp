@@ -30,7 +30,8 @@ int main(int argc, char* argv[]) {
     }
 
     RealHttpClient client;
-    RouteFinder finder(&client, envKey);
+    // Кэш на 20 записей
+    RouteFinder finder(&client, envKey, 20);
 
     std::string from, to;
     std::cout << "=== Yandex Routes Finder ===\n";
