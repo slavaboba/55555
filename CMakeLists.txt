@@ -14,11 +14,11 @@ add_executable(route_finder
     src/main.cpp 
     src/route_finder.cpp 
     src/http_client.cpp
+    src/city_updater.cpp
 )
 
 target_include_directories(route_finder PRIVATE src)
 
-# Линкуем cpr, nlohmann_json и stdc++fs (для файловой системы)
 target_link_libraries(route_finder PRIVATE 
     cpr::cpr 
     nlohmann_json::nlohmann_json
@@ -35,7 +35,6 @@ add_executable(unit_tests
 
 target_include_directories(unit_tests PRIVATE src)
 
-# Для тестов тоже нужен stdc++fs, так как там используется LruCache с файлами
 target_link_libraries(unit_tests PRIVATE 
     GTest::gmock_main 
     nlohmann_json::nlohmann_json 

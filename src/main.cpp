@@ -7,6 +7,7 @@
 #endif
 #include "route_finder.h"
 #include "city_codes.h"
+#include "city_updater.h" // <-- Подключаем наш обновлятор
 
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
@@ -20,6 +21,16 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // --- ПРОВЕРКА И ОБНОВЛЕНИЕ СПРАВОЧНИКА ---
+    if (UpdateCitiesIfNeeded(envKey)) {
+        std::cout << "\n[SYSTEM] City dictionary has been updated.\n";
+        std::cout << "Please re-run 'cmake --build .' to compile the new codes, then restart the program.\n";
+        std::cout << "Press Enter to exit...";
+        std::cin.get();
+        return 0; // Выходим, так как заголовочный файл изменился
+    }
+
+    // --- ДАЛЬШЕ ВАШ ОБЫЧНЫЙ КОД ---
     std::string date;
     if (argc > 1) {
         date = argv[1];
@@ -30,7 +41,6 @@ int main(int argc, char* argv[]) {
     }
 
     RealHttpClient client;
-    // Кэш на 20 записей
     RouteFinder finder(&client, envKey, 20);
 
     std::string from, to;
