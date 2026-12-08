@@ -7,7 +7,7 @@
 #endif
 #include "route_finder.h"
 #include "city_codes.h"
-#include "city_updater.h" // <-- Подключаем наш обновлятор
+#include "city_updater.h"
 
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
@@ -21,16 +21,13 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // --- ПРОВЕРКА И ОБНОВЛЕНИЕ СПРАВОЧНИКА ---
     if (UpdateCitiesIfNeeded(envKey)) {
-        std::cout << "\n[SYSTEM] City dictionary has been updated.\n";
-        std::cout << "Please re-run 'cmake --build .' to compile the new codes, then restart the program.\n";
+        std::cout << "\n[SYSTEM] City dictionary updated. Please rebuild and restart.\n";
         std::cout << "Press Enter to exit...";
         std::cin.get();
-        return 0; // Выходим, так как заголовочный файл изменился
+        return 0;
     }
 
-    // --- ДАЛЬШЕ ВАШ ОБЫЧНЫЙ КОД ---
     std::string date;
     if (argc > 1) {
         date = argv[1];
@@ -46,18 +43,15 @@ int main(int argc, char* argv[]) {
     std::string from, to;
     std::cout << "=== Yandex Routes Finder ===\n";
     std::cout << "Type 'exit' to quit, or 'date' to change the date.\n";
-    std::cout << "Current date: " << date << "\n";
 
     while (true) {
         std::cout << "\nFrom: ";
         std::getline(std::cin, from);
         
         if (from == "exit") break;
-        
         if (from == "date") {
             std::cout << "Enter new date (YYYY-MM-DD): ";
             std::getline(std::cin, date);
-            std::cout << "Date changed to: " << date << "\n";
             continue;
         }
         
@@ -68,11 +62,11 @@ int main(int argc, char* argv[]) {
         std::string toCode = ResolveCityCode(to);
 
         if (fromCode.empty() || (fromCode[0] != 'c' && fromCode[0] != 's')) {
-            std::cout << "Error: City '" << from << "' not found. Please check spelling.\n";
+            std::cout << "Error: City '" << from << "' not found.\n";
             continue;
         }
         if (toCode.empty() || (toCode[0] != 'c' && toCode[0] != 's')) {
-            std::cout << "Error: City '" << to << "' not found. Please check spelling.\n";
+            std::cout << "Error: City '" << to << "' not found.\n";
             continue;
         }
 
