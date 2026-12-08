@@ -22,10 +22,8 @@ class LruCache {
 
 public:
     LruCache(size_t size, const std::string& file = "cache.json") : maxSize(size), filename(file) {}
-    
     std::optional<std::string> Get(const std::string& key);
     void Put(const std::string& key, const std::string& data, int ttlHours = 24);
-    
     void LoadFromFile();
     void SaveToFile();
 };
@@ -38,6 +36,6 @@ class RouteFinder {
     std::string GetSchedule(const std::string& from, const std::string& to, const std::string& date);
     
 public:
-    RouteFinder(IHttpClient* httpClient, const std::string& key, size_t cacheSize = 20); // Ограничение 20
+    RouteFinder(IHttpClient* httpClient, const std::string& key, size_t cacheSize = 20);
     void FindRoutes(const std::string& from, const std::string& to, const std::string& date);
 };

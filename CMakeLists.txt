@@ -9,28 +9,33 @@ find_package(cpr CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(GTest CONFIG REQUIRED)
 
-# --- ОСНОВНОЕ ПРИЛОЖЕНИЕ ---
+# Основное приложение
 add_executable(route_finder 
     src/main.cpp 
     src/route_finder.cpp 
     src/http_client.cpp
-    src/city_updater.cpp
+    # city_resolver.h - это header-only, его не нужно добавлять в add_executable
 )
 
+# Указываем, где искать заголовочные файлы (route_finder.h, city_resolver.h)
 target_include_directories(route_finder PRIVATE src)
 
+# Линкуем библиотеки для основного приложения
+# stdc++fs нужен для std::filesystem на старых версиях MinGW/GCC
 target_link_libraries(route_finder PRIVATE 
     cpr::cpr 
-    nlohmann_json::nlohmann_json
+    nlohmann_json::nlohmann_json 
     stdc++fs
 )
 
-# --- ТЕСТЫ ---
+# Тесты
 enable_testing()
 
 add_executable(unit_tests 
     tests/test_route_finder.cpp 
     src/route_finder.cpp
+    # В тестах тоже нужен http_client.cpp, если он там используется
+    src/http_client.cpp
 )
 
 target_include_directories(unit_tests PRIVATE src)

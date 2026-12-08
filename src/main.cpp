@@ -6,8 +6,7 @@
 #include <windows.h>
 #endif
 #include "route_finder.h"
-#include "city_codes.h"
-#include "city_updater.h"
+#include "city_resolver.h" // Новый файл
 
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
@@ -21,13 +20,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    if (UpdateCitiesIfNeeded(envKey)) {
-        std::cout << "\n[SYSTEM] City dictionary updated. Please rebuild and restart.\n";
-        std::cout << "Press Enter to exit...";
-        std::cin.get();
-        return 0;
-    }
-
     std::string date;
     if (argc > 1) {
         date = argv[1];
@@ -38,35 +30,42 @@ int main(int argc, char* argv[]) {
     }
 
     RealHttpClient client;
+    
+    // Инициализация резолвера городов (он сам скачает и закэширует)
+    CityResolver resolver(&client, envKey);
+    
     RouteFinder finder(&client, envKey, 20);
 
     std::string from, to;
     std::cout << "=== Yandex Routes Finder ===\n";
     std::cout << "Type 'exit' to quit, or 'date' to change the date.\n";
+    std::cout << "Current date: " << date << "\n";
 
     while (true) {
         std::cout << "\nFrom: ";
         std::getline(std::cin, from);
         
         if (from == "exit") break;
+        
         if (from == "date") {
             std::cout << "Enter new date (YYYY-MM-DD): ";
             std::getline(std::cin, date);
+            std::cout << "Date changed to: " << date << "\n";
             continue;
         }
         
         std::cout << "To: ";
         std::getline(std::cin, to);
 
-        std::string fromCode = ResolveCityCode(from);
-        std::string toCode = ResolveCityCode(to);
+        std::string fromCode = resolver.Resolve(from);
+        std::string toCode = resolver.Resolve(to);
 
         if (fromCode.empty() || (fromCode[0] != 'c' && fromCode[0] != 's')) {
-            std::cout << "Error: City '" << from << "' not found.\n";
+            std::cout << "Error: City '" << from << "' not found. Please check spelling.\n";
             continue;
         }
         if (toCode.empty() || (toCode[0] != 'c' && toCode[0] != 's')) {
-            std::cout << "Error: City '" << to << "' not found.\n";
+            std::cout << "Error: City '" << to << "' not found. Please check spelling.\n";
             continue;
         }
 
