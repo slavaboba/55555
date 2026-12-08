@@ -9,49 +9,14 @@ using json = nlohmann::json;
 // --- РЕАЛИЗАЦИЯ LRU КЭША ---
 
 void LruCache::LoadFromFile() {
-    if (!std::filesystem::exists(filename)) {
-        return; 
-    }
-
-    // Проверка возраста файла (24 часа)
-    auto now_fs = std::filesystem::file_time_type::clock::now();
-    auto file_time = std::filesystem::last_write_time(filename);
-    auto age = std::chrono::duration_cast<std::chrono::hours>(now_fs - file_time).count();
-
-    if (age >= 24) {
-        std::cout << "[CACHE] File is older than 24 hours. Clearing cache...\n";
-        std::filesystem::remove(filename);
-        return;
-    }
-
-    std::ifstream file(filename);
-    if (!file.is_open()) return; 
-
-    try {
-        json j;
-        file >> j;
-        
-        auto now = std::chrono::steady_clock::now();
-        
-        for (auto it = j.rbegin(); it != j.rend(); ++it) {
-            std::string key = it.key();
-            std::string data = (*it)["data"];
-            long long ttl_seconds = (*it)["ttl"];
-            
-            auto expiry = now + std::chrono::seconds(ttl_seconds);
-            
-            if (ttl_seconds > 0) {
-                lruList.push_front(key);
-                map[key] = { {data, expiry}, lruList.begin() };
-            }
-        }
-        std::cout << "[CACHE] Loaded " << map.size() << " entries from " << filename << "\n";
-    } catch (const std::exception& e) {
-        std::cerr << "[CACHE] Failed to load cache: " << e.what() << "\n";
-    }
+    // ВРЕМЕННО ОТКЛЮЧЕНО ДЛЯ ОТЛАДКИ, ЧТОБЫ ЗАГРУЖАТЬ СВЕЖИЕ ДАННЫЕ
+    // if (!std::filesystem::exists(filename)) return;
+    // ... (остальной код загрузки) ...
+    std::cout << "[CACHE] Loading disabled for debug.\n";
 }
 
 void LruCache::SaveToFile() {
+    // Оставляем без изменений, чтобы кэш сохранялся для будущих запусков
     std::ofstream file(filename);
     if (!file.is_open()) return;
 
@@ -137,7 +102,7 @@ void RouteFinder::FindRoutes(const std::string& from, const std::string& to, con
         std::string jsonResponse = GetSchedule(from, to, date);
         json j = json::parse(jsonResponse);
         
-        if (!j.contains("segments") || j["segments"].empty()) {
+        if (!j.contains("segments") || !j["segments"].is_array() || j["segments"].empty()) {
             std::cout << "\nNo routes found (including transfers).\n";
             return;
         }
@@ -148,16 +113,53 @@ void RouteFinder::FindRoutes(const std::string& from, const std::string& to, con
             if (count >= 5) break;
 
             bool hasTransfer = seg.value("has_transfers", false);
-            std::cout << " - " << seg["from"]["title"] << " -> " << seg["to"]["title"] << "\n";
-            std::cout << "   Route: " << seg["thread"]["title"] << "\n";
-            std::cout << "   Departure: " << seg["departure"] << " | Arrival: " << seg["arrival"] << "\n";
+
+            // Достаем общую начальную и конечную точку
+            std::string fromTitle = seg.contains("from") && seg["from"].contains("title") 
+                                    ? seg["from"]["title"].get<std::string>() : "Unknown";
+            std::string toTitle = seg.contains("to") && seg["to"].contains("title") 
+                                  ? seg["to"]["title"].get<std::string>() : "Unknown";
+            std::string depTime = seg.contains("departure") ? seg["departure"].get<std::string>() : "Unknown";
+            std::string arrTime = seg.contains("arrival") ? seg["arrival"].get<std::string>() : "Unknown";
+
             if (hasTransfer) {
-                std::cout << "   *** THIS ROUTE HAS A TRANSFER ***\n";
+                std::cout << "\n*** TRANSFER ROUTE (" << fromTitle << " -> " << toTitle << ") ***\n";
+                std::cout << "Total Departure: " << depTime << "\n";
+                std::cout << "Total Arrival:   " << arrTime << "\n";
+
+                if (seg.contains("details") && seg["details"].is_array()) {
+                    for (const auto& leg : seg["details"]) {
+                        // ЖЕСТКАЯ ПРОВЕРКА: Должны быть и города, и название рейса
+                        bool hasFrom = leg.contains("from") && leg["from"].contains("title");
+                        bool hasTo = leg.contains("to") && leg["to"].contains("title");
+                        bool hasThread = leg.contains("thread") && leg["thread"].contains("title");
+
+                        if (hasFrom && hasTo && hasThread) {
+                            std::string legFrom = leg["from"]["title"].get<std::string>();
+                            std::string legTo = leg["to"]["title"].get<std::string>();
+                            std::string legThread = leg["thread"]["title"].get<std::string>();
+                            
+                            std::cout << "  -> " << legFrom << " -> " << legTo << " (Route: " << legThread << ")\n";
+                        }
+                        // Если чего-то нет — просто не выводим этот сегмент
+                    }
+                } else {
+                    std::cout << "  (No detailed legs found)\n";
+                }
+                std::cout << "==============================\n";
+            } else {
+                std::string threadTitle = seg.contains("thread") && seg["thread"].contains("title") 
+                                          ? seg["thread"]["title"].get<std::string>() : "Unknown";
+
+                std::cout << " - " << fromTitle << " -> " << toTitle << "\n";
+                std::cout << "   Route: " << threadTitle << "\n";
+                std::cout << "   Departure: " << depTime << " | Arrival: " << arrTime << "\n";
             }
+            
             std::cout << "\n";
             count++;
         }
     } catch (const std::exception& e) {
-        std::cerr << "Error: " << e.what() << "\n";
+        std::cerr << "Error parsing API response: " << e.what() << "\n";
     }
 }
