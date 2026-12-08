@@ -1,0 +1,32 @@
+# Папки сборки
+build/
+build-*/
+cmake-build-*/
+out/
+bin/
+
+# Файлы кэша программы
+cache.json
+*.cache
+*.log
+
+# Файлы IDE (Visual Studio, VS Code, CLion)
+.vs/
+.vscode/
+.idea/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+
+# Временные файлы ОС
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Исполняемые файлы (если они вдруг окажутся в корне)
+*.exe
+*.obj
+*.o
+*.a
+*.lib
